@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import unittest
 import wave
 
-from tools.transcription_streaming import _PluginSession
+from speech.transcription.streaming import _PluginSession
 
 
 class FixtureInner:

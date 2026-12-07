@@ -499,7 +499,7 @@ class DiscordIngress:
     def __init__(self, workspace, provider, stt_config, *, telemetry=True,
                  pipeline_type=CapturePipeline):
         import uuid
-        from tools.transcription_streaming import streaming_enabled
+        from speech.transcription.streaming import streaming_enabled
         self.workspace = Path(workspace).resolve()
         if Path(provider.workspace).resolve() != self.workspace:
             raise SpeechError("AUTH", "Discord streaming provider belongs to another profile")
@@ -658,7 +658,7 @@ class DiscordIngress:
 
     def _open_in_scope(self, pipe):
         from agent.transcription_registry import get_provider
-        from tools.transcription_streaming import open_streaming_session
+        from speech.transcription.streaming import open_streaming_session
         if get_provider("yandex", scope=str(self.workspace)) is not self.provider:
             raise SpeechError("STATE", "the selected Yandex registration changed")
         token = self.provider._opening_capture.set(pipe)
@@ -687,7 +687,7 @@ class DiscordIngress:
                   accepted_bytes=capture.pipeline.accepted_bytes,
                   first_partial_at=capture.pipeline.first_partial_at,
                   source_last_packet_at=capture.last_packet_at)
-        from tools.voice_mode_transcript import is_whisper_hallucination
+        from speech.voice_mode_transcript import is_whisper_hallucination
         if text and not is_whisper_hallucination(text):
             capture.delivery_pending = True
             self.loop.call_soon_threadsafe(self._schedule_delivery, capture, context=self.scope.copy())

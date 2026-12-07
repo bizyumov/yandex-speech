@@ -1,6 +1,6 @@
 # Hermes connection
 
-The optional plugin in `integrations/hermes` registers Yandex transcription and synthesis. It targets unmodified official Hermes 0.23.0, tested at `2bd378ed1b8d6bf2192cb26e0a55ff3091e6bd19`. Other host releases need verification. The complete skill/Python package and its selected dependencies must be available in the standard runtime before a plugin-only install.
+The optional plugin in `integrations/hermes` registers Yandex transcription and synthesis. Candidate `2026.12.7` targets unmodified official Hermes **0.23.6 only**, commit `a6d60eda2aa6d0bf59189a79647ca8e35600a141`, and its manifest rejects earlier hosts. For Hermes **0.23.4 or 0.23.5**, pin the immutable legacy `2026.11.9` release. The namespace boundary is after 0.23.5. There is no runtime import fallback or host source shim. The complete skill/Python package and its selected dependencies must be available in the standard runtime before a plugin-only install.
 
 ## Connect an authorized profile
 
@@ -60,7 +60,7 @@ Ctrl+B (the default voice.record_key) toggles recording in the focused interacti
 
 The voice.silence_threshold, voice.silence_duration and voice.max_recording_seconds settings control that local microphone recorder. Its beep, auto_tts, stop_phrases and barge_in settings also belong to local voice mode. They do not change Discord capture, its pause during replies or its phrase timing.
 
-Discord uses the selected stt.provider and stt.streaming path. On stock Hermes 0.23.0 its receiver ends a phrase after 1.5 seconds without packets and requires at least 0.5 seconds of buffered audio; these are source constants, not voice.* configuration leaves. discord.voice_channel_inactivity_timeout_seconds controls how long the bot stays in the channel, separately from phrase timing and recognition latency.
+Discord uses the selected stt.provider and stt.streaming path. On the supported stock Hermes 0.23.6 host its receiver ends a phrase after 1.5 seconds without packets and requires at least 0.5 seconds of buffered audio; these are source constants, not voice.* configuration leaves. discord.voice_channel_inactivity_timeout_seconds controls how long the bot stays in the channel, separately from phrase timing and recognition latency.
 
 ## Accepted Discord conversation
 
@@ -83,4 +83,4 @@ Wrappers use plain `python` from the configured standard runtime. Keep them exec
 
 The offline installed-wheel test enables the packaged plugin with the native CLI, verifies real STT/TTS registration outside checkout and checks preference, other-profile, credential and comment preservation. It does not exercise the network Git downloader or messenger delivery. Focused streaming checks: `python -m unittest tests.test_discord_ingress`.
 
-[Voice choices](synthesis-provider-testing.md) · [Recorded-file options](transcription.md) · [Official STT contract](https://github.com/NousResearch/hermes-agent/blob/v0.23.0/agent/transcription_provider.py) · [Official TTS contract](https://github.com/NousResearch/hermes-agent/blob/v0.23.0/agent/tts_provider.py).
+[Voice choices](synthesis-provider-testing.md) · [Recorded-file options](transcription.md) · [Official STT contract](https://github.com/NousResearch/hermes-agent/blob/v0.23.6/agent/transcription_provider.py) · [Official TTS contract](https://github.com/NousResearch/hermes-agent/blob/v0.23.6/agent/tts_provider.py).

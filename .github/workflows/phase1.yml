@@ -37,14 +37,18 @@ jobs:
           sudo install -d -o "$(id -un)" -g "$(id -gn)" /opt/hermes
           git init /opt/hermes/src
           git -C /opt/hermes/src remote add origin https://github.com/NousResearch/hermes-agent.git
-          git -C /opt/hermes/src fetch --depth 1 origin 2bd378ed1b8d6bf2192cb26e0a55ff3091e6bd19
-          git -C /opt/hermes/src checkout -b stock-hermes-v0.23.0 FETCH_HEAD
-          test "$(git -C /opt/hermes/src rev-parse HEAD)" = 2bd378ed1b8d6bf2192cb26e0a55ff3091e6bd19
+          git -C /opt/hermes/src fetch --depth 1 origin a6d60eda2aa6d0bf59189a79647ca8e35600a141
+          git -C /opt/hermes/src checkout -b stock-hermes-v0.23.6 FETCH_HEAD
+          test "$(git -C /opt/hermes/src rev-parse HEAD)" = a6d60eda2aa6d0bf59189a79647ca8e35600a141
           uv sync --project /opt/hermes/src --frozen --no-default-groups --extra messaging --python "$(command -v python)"
           printf 'VIRTUAL_ENV=%s\n' "$UV_PROJECT_ENVIRONMENT" >> "$GITHUB_ENV"
           printf '%s/bin\n' "$UV_PROJECT_ENVIRONMENT" >> "$GITHUB_PATH"
-      - name: Install development tools in the configured runtime
-        run: uv pip install --python python -r requirements.txt -r requirements-dev.txt
+      - name: Record the exact stock host version
+        run: python /opt/hermes/src/scripts/write_install_stamp.py --output /opt/hermes/src/install-stamp.json --base-version 0.23.6 --distance 0 --update-mechanism external
+      - name: Install development tools and the candidate in the configured runtime
+        run: |
+          uv pip install --python python -r requirements.txt -r requirements-dev.txt
+          uv pip install --python python --no-deps --no-build-isolation -e .
       - name: Admit the optional profile
         shell: bash
         run: |
@@ -59,6 +63,8 @@ jobs:
         shell: bash
         run: |
           python -c 'import subprocess,sys; from pathlib import Path; from pm.pip_check import unexpected_incompatibilities; r=subprocess.run(["uv","pip","check","--python",sys.executable],capture_output=True,text=True); problems=[] if r.returncode == 0 else unexpected_incompatibilities(r.stdout+r.stderr,Path("/opt/hermes/src/uv.lock")); print("Unexpected dependency incompatibilities:","unreadable report" if problems is None else len(problems)); sys.exit(problems is None or bool(problems))'
+      - name: Verify real plugin registration and explicit compatibility
+        run: python -m unittest tests.test_hermes_compatibility -v
       - name: Verify stock Discord streaming contracts
         run: python -m unittest tests.test_discord_ingress
       - name: Run offline acceptance
@@ -81,3 +87,65 @@ jobs:
             .agent/tasks/public-release/testing-evidence/feedback-*.json
             .agent/tasks/issue-83/testing-evidence/issue83-*.json
           include-hidden-files: true
+
+  legacy-host-compatibility:
+    name: Legacy release / Hermes ${{ matrix.version }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: 0.23.4
+            commit: 8fc0374447313e276f6b9a2764bfc750190c966a
+          - version: 0.23.5
+            commit: a428f5344f777ccafe389c79d5b09384abef1437
+    env:
+      UV_PROJECT_ENVIRONMENT: /opt/hermes/venv
+      UV_NO_PROGRESS: "1"
+      HERMES_DISABLE_LAZY_INSTALLS: "1"
+      PORT_REF: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: 2026.11.9
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.14.10"
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
+        with:
+          version: "0.11.26"
+      - name: Prepare the selected stock standard runtime
+        shell: bash
+        env:
+          HERMES_COMMIT: ${{ matrix.commit }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          sudo install -d -o "$(id -un)" -g "$(id -gn)" /opt/hermes
+          git init /opt/hermes/src
+          git -C /opt/hermes/src remote add origin https://github.com/NousResearch/hermes-agent.git
+          git -C /opt/hermes/src fetch --depth 1 origin "$HERMES_COMMIT"
+          git -C /opt/hermes/src checkout -b selected-stock-hermes FETCH_HEAD
+          test "$(git -C /opt/hermes/src rev-parse HEAD)" = "$HERMES_COMMIT"
+          uv sync --project /opt/hermes/src --frozen --no-default-groups --extra messaging --python "$(command -v python)"
+          printf 'VIRTUAL_ENV=%s\n' "$UV_PROJECT_ENVIRONMENT" >> "$GITHUB_ENV"
+          printf '%s/bin\n' "$UV_PROJECT_ENVIRONMENT" >> "$GITHUB_PATH"
+      - name: Install legacy dependencies and record real host provenance
+        env:
+          HERMES_VERSION: ${{ matrix.version }}
+        run: |
+          python /opt/hermes/src/scripts/write_install_stamp.py --output /opt/hermes/src/install-stamp.json --base-version "$HERMES_VERSION" --distance 0 --update-mechanism external
+          uv pip install --python python -r requirements.txt -r requirements-dev.txt
+          uv pip install --python python --no-deps --no-build-isolation -e .
+      - name: Verify the immutable legacy release with the real loader
+        run: |
+          python -c 'from pathlib import Path; from hermes_cli.plugin_dev import doctor_plugin; r=doctor_plugin(Path("integrations/hermes")); print(r.format_text()); assert r.ok'
+          python -m unittest tests.test_discord_ingress -q
+      - name: Require the new plugin to reject this legacy host
+        shell: bash
+        run: |
+          git fetch origin "$PORT_REF"
+          git checkout -B compatibility-port "$PORT_REF"
+          python -c 'from pathlib import Path; from hermes_cli.plugin_dev import doctor_plugin; r=doctor_plugin(Path("integrations/hermes")); print(r.format_text()); assert not r.ok; assert any("0.23.6" in f.message for f in r.findings)'

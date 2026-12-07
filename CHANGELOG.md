@@ -4,6 +4,8 @@ All notable changes are recorded here. VERSION is the sole release-version sourc
 
 ## Unreleased
 
+- Port candidate `2026.12.7` to the stock Hermes 0.23.6 speech namespace, enforce an exact host compatibility declaration, and retain `2026.11.9` as the legacy 0.23.4/0.23.5 line. Add real native-loader/provider registration and missing-dependency controls, plus legacy-host compatibility CI. No fallback aliases or platform fork.
+
 - Fix #83: route complete-file TTS through readiness filtering before stream-first v3/REST selection; preserve voice/model/role and explicit constraints, repair multipart Ogg output, retain incomplete work without replay, and align SDK/CLI/native readiness with saved WAV-rate controls.
 
 - Fix #81: automatic recording recognition admits inline audio before using configured S3; reserve optional uploads for explicit inline-size failures, preserve explicit storage/recovery, and document provider limits separately from client wire guards.

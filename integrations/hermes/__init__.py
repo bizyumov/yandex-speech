@@ -10,7 +10,7 @@ if str(_root) not in sys.path:
 
 def register(ctx):
     from hermes_cli.config import load_config_readonly
-    from tools.transcription_streaming import streaming_enabled
+    from speech.transcription.streaming import streaming_enabled
     from .provider import YandexTranscriptionProvider
     from .tts_provider import YandexTTSProvider
     from yandex_speech.errors import SpeechError
