@@ -15,7 +15,7 @@ class Issue83CaseTests(unittest.TestCase):
             length_silo(0)
 
     def test_whole_text_survives_actual_stock_normalizer_at_exact_length(self):
-        from tools.tts_text_normalize import prepare_spoken_text
+        from speech.synthesis.text_normalize import prepare_spoken_text
         for length in LENGTHS:
             text = speech_text(length)
             self.assertEqual(len(text), length)

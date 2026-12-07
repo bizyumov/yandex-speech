@@ -141,7 +141,7 @@ class HermesSSMLToolTests(unittest.TestCase):
         self.assertNotIn("media_tag", result)
 
     def test_final_modified_xml_is_used_even_when_native_normalization_collides(self):
-        from tools.tts_text_normalize import prepare_spoken_text
+        from speech.synthesis.text_normalize import prepare_spoken_text
         original = "<speak>Документ /private/original.txt готов.</speak>"
         modified = "<speak>Документ /private/redacted.txt готов.</speak>"
         self.assertEqual(prepare_spoken_text(original), prepare_spoken_text(modified))
