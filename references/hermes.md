@@ -60,13 +60,13 @@ Ctrl+B (the default voice.record_key) toggles recording in the focused interacti
 
 The voice.silence_threshold, voice.silence_duration and voice.max_recording_seconds settings control that local microphone recorder. Its beep, auto_tts, stop_phrases and barge_in settings also belong to local voice mode. They do not change Discord capture, its pause during replies or its phrase timing.
 
-Discord uses the selected stt.provider and stt.streaming path. On the supported stock Hermes 0.23.6 host its receiver ends a phrase after 1.5 seconds without packets and requires at least 0.5 seconds of buffered audio; these are source constants, not voice.* configuration leaves. discord.voice_channel_inactivity_timeout_seconds controls how long the bot stays in the channel, separately from phrase timing and recognition latency.
+Discord uses the selected stt.provider and stt.streaming path. The historically accepted stock Hermes 0.23.0 receiver ends a phrase after 1.5 seconds without packets and requires at least 0.5 seconds of buffered audio; these are source constants, not voice.* configuration leaves. discord.voice_channel_inactivity_timeout_seconds controls how long the bot stays in the channel, separately from phrase timing and recognition latency.
 
 ## Accepted Discord conversation
 
 The plugin feeds authorized decoded PCM from the existing Discord client into the stock streaming factory. It preserves profile/user/channel binding, bounds pending audio and submits a successful final once through the unchanged native voice callback. Healthy silence/mute finalizes that same stream; managed live mode prevents duplicate recognition of the receiver's WAV. Normal attachments keep recorded recognition. Failed live capture is explicit.
 
-This release retains the accepted conversation behavior. The stock one-shot player can pause reception during speech for echo protection. Additional simultaneous speaking/listening modes, progressive playback and live-meeting recording controls are follow-ups. Short recognition sessions remain bounded to 240 seconds.
+The legacy release retains the recorded accepted conversation behavior. The 0.23.6 candidate has native-registration and offline ingress checks; live channel acceptance must be established separately. The stock one-shot player can pause reception during speech for echo protection. Additional simultaneous speaking/listening modes, progressive playback and live-meeting recording controls are follow-ups. Short recognition sessions remain bounded to 240 seconds.
 
 ## Upgrade and rollback
 
