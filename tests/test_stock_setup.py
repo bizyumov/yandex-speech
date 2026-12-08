@@ -11,17 +11,18 @@ import unittest
 from unittest.mock import patch
 
 from yandex_speech.readiness import main
+from tests.helpers import native_cli_environment
 
 
 def exercise_native_setup(case, plugin, pythonpath, outside):
-    """Admit an installed payload and configure two isolated profiles without a provider call."""
+    """Configure a preselected installed payload in an externally managed runtime."""
     profile = outside / "native-profile"
     profile.mkdir()
     other = outside / "other-profile"
     other.mkdir()
     config = profile / "config.yaml"
     config.write_text(
-        "# retain operator comment\nmodel:\n  default: unrelated-model\n"
+        "# retain operator comment\nplugins:\n  enabled: [yandex-speech]\nmodel:\n  default: unrelated-model\n"
         "stt:\n  provider: old\ntts:\n  provider: old\n"
         "  voice: ermil\n  yandex:\n    role: good\n", encoding="utf-8")
     secret = profile / ".env"
@@ -34,16 +35,14 @@ def exercise_native_setup(case, plugin, pythonpath, outside):
     plugin_link = profile / "plugins" / "yandex-speech"
     plugin_link.parent.mkdir()
     plugin_link.symlink_to(plugin.resolve(), target_is_directory=True)
-    env = {k: os.environ[k] for k in ("PATH", "VIRTUAL_ENV", "LANG") if k in os.environ}
-    env.update(HOME=str(outside), HERMES_HOME=str(profile), PYTHONPATH=str(pythonpath),
-               YANDEX_SPEECH_API_KEY="synthetic-offline-only", NO_COLOR="1")
+    env = native_cli_environment(outside, profile, PYTHONPATH=str(pythonpath),
+        YANDEX_SPEECH_API_KEY="synthetic-offline-only", NO_COLOR="1")
 
     def run(*args):
         result = subprocess.run([sys.executable, "-m", "hermes_cli.main", *args],
             cwd=outside, env=env, capture_output=True, text=True, timeout=60)
         case.assertEqual(result.returncode, 0, (result.stdout + result.stderr)[-5000:])
 
-    run("plugins", "enable", "yandex-speech", "--no-allow-tool-override")
     commands = [
         ("config", "set", "stt.provider", "yandex"),
         ("config", "set", "stt.streaming", "true"),
@@ -54,8 +53,9 @@ def exercise_native_setup(case, plugin, pythonpath, outside):
         run(*command)
 
     program = """
-import inspect,json,sys
+import inspect,json,os,sys
 from pathlib import Path
+assert Path(sys.prefix).resolve() == Path(os.environ["VIRTUAL_ENV"]).resolve()
 from hermes_cli.plugins import discover_plugins
 from hermes_cli.config import load_config_readonly
 from agent import transcription_registry,tts_registry
@@ -120,10 +120,32 @@ class ReadinessCliTests(unittest.TestCase):
 
 
 class NativeCliSetupTests(unittest.TestCase):
-    def test_stock_cli_admits_plugin_and_preserves_profile_boundaries(self):
+    def test_stock_cli_configures_selected_plugin_and_preserves_profile_boundaries(self):
         root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory(prefix="speech-native-cli-") as directory:
             exercise_native_setup(self, root / "integrations/hermes", root, Path(directory))
+
+    def test_stock_cli_refuses_dependency_mutation_in_launcher_managed_runtime(self):
+        plugin = Path(__file__).resolve().parents[1] / "integrations/hermes"
+        with tempfile.TemporaryDirectory(prefix="speech-cli-refusal-") as directory:
+            home = Path(directory)
+            profile = home / "profile"
+            profile.mkdir()
+            config = profile / "config.yaml"
+            config.write_text("plugins:\n  enabled: []\n")
+            original = config.read_bytes()
+            link = profile / "plugins/yandex-speech"
+            link.parent.mkdir()
+            link.symlink_to(plugin, target_is_directory=True)
+            result = subprocess.run([sys.executable, "-m", "hermes_cli.main",
+                "plugins", "enable", "yandex-speech", "--no-allow-tool-override"],
+                cwd=home, env=native_cli_environment(home, profile),
+                capture_output=True, text=True, timeout=60)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("HERMES_INSTALL_STATE_DIR", result.stdout + result.stderr)
+            self.assertEqual(config.read_bytes(), original)
+            self.assertFalse((profile / "installs").exists())
+            self.assertFalse((profile / "tools").exists())
 
     def test_native_cli_migrates_known_literal_preferences_without_an_enrollment_writer(self):
         root = Path(__file__).resolve().parents[1]
@@ -140,8 +162,7 @@ class NativeCliSetupTests(unittest.TestCase):
             secret = profile / ".env"
             secret.write_text("TEST_ONLY_SECRET=synthetic-preserved\n")
             before_secret = secret.read_bytes()
-            env = {k: os.environ[k] for k in ("PATH", "VIRTUAL_ENV", "LANG") if k in os.environ}
-            env.update(HOME=str(home), HERMES_HOME=str(profile))
+            env = native_cli_environment(home, profile)
             commands = [
                 ("config", "set", "tts.voice", "ermil", "--force"),
                 ("config", "set", "tts.yandex.role", "good", "--force"),

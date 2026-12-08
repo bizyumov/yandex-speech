@@ -15,6 +15,7 @@ def dump_yaml(document):
     YAML(typ="safe").dump(document, stream)
     return stream.getvalue()
 
+from tests.helpers import native_cli_environment
 from tests.issue83_cases import native_cases
 from tests.provider.issue83_fixtures import SpeechSelection
 
@@ -39,8 +40,8 @@ class NativeSelectionTests(unittest.TestCase):
         self.before = b'{"speech":{"language_code":"en-US","tts":{"default_voice":"ermil"}}}'
         self.preferences.write_bytes(self.before)
         self.preferences.chmod(0o640)
-        self.env = patch.dict(os.environ, {"HERMES_HOME": str(self.workspace),
-                                         "HOME": str(self.root / "home")})
+        self.env = patch.dict(os.environ,
+            native_cli_environment(self.root / "home", self.workspace))
         self.env.start()
         self.addCleanup(self.env.stop)
         self.gateway = SimpleNamespace(workspace=self.workspace, idle=lambda: {"active_agents": 0},

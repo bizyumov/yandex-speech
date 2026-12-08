@@ -10,6 +10,8 @@ All notable changes are recorded here. VERSION is the sole release-version sourc
 
 - Fix #98: automatically dispose eligible owned S3 upload versions after recognition and abandoned local TTS fragments; preserve active/uncertain operations, final outputs and explicit cleanup opt-outs. Retry cleanup without new paid speech submissions. Align failure regressions with the approved cleanup contract and remove unconditional retention claims.
 
+- Run isolated native CLI setup/rollback tests with stock lazy-install suppression and launcher-managed dependency protection; verify that dependency mutation is refused without changing configuration.
+
 - Fix #81: automatic recording recognition admits inline audio before using configured S3; reserve optional uploads for explicit inline-size failures, preserve explicit storage/recovery, and document provider limits separately from client wire guards.
 
 - Add S3 bucket/prefix setup with skill defaults, higher-priority env coordinates, scoped access probes and bucket creation via static credentials; keep endpoint in skill configuration instead of env.
