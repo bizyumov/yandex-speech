@@ -28,7 +28,7 @@ jobs:
           python-version: "3.14.10"
       - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
         with:
-          version: "0.11.26"
+          version: "0.13.13"
       - name: Prepare the canonical standard Hermes runtime
         shell: bash
         run: |
@@ -37,14 +37,14 @@ jobs:
           sudo install -d -o "$(id -un)" -g "$(id -gn)" /opt/hermes
           git init /opt/hermes/src
           git -C /opt/hermes/src remote add origin https://github.com/NousResearch/hermes-agent.git
-          git -C /opt/hermes/src fetch --depth 1 origin a6d60eda2aa6d0bf59189a79647ca8e35600a141
-          git -C /opt/hermes/src checkout -b stock-hermes-v0.23.6 FETCH_HEAD
-          test "$(git -C /opt/hermes/src rev-parse HEAD)" = a6d60eda2aa6d0bf59189a79647ca8e35600a141
+          git -C /opt/hermes/src fetch --depth 1 origin 2e0157dd930767521e3f9ed1a7f61a7b59a0576d
+          git -C /opt/hermes/src checkout -b stock-hermes-v1.0.0 FETCH_HEAD
+          test "$(git -C /opt/hermes/src rev-parse HEAD)" = 2e0157dd930767521e3f9ed1a7f61a7b59a0576d
           uv sync --project /opt/hermes/src --frozen --no-default-groups --extra messaging --python "$(command -v python)"
           printf 'VIRTUAL_ENV=%s\n' "$UV_PROJECT_ENVIRONMENT" >> "$GITHUB_ENV"
           printf '%s/bin\n' "$UV_PROJECT_ENVIRONMENT" >> "$GITHUB_PATH"
       - name: Record the exact stock host version
-        run: python /opt/hermes/src/scripts/write_install_stamp.py --output /opt/hermes/src/install-stamp.json --base-version 0.23.6 --distance 0 --update-mechanism external
+        run: python /opt/hermes/src/scripts/write_install_stamp.py --output /opt/hermes/src/install-stamp.json --base-version 1.0.0 --distance 0 --update-mechanism external
       - name: Install development tools and the candidate in the configured runtime
         run: |
           uv pip install --python python -r requirements.txt -r requirements-dev.txt
@@ -98,8 +98,13 @@ jobs:
         include:
           - version: 0.23.4
             commit: 8fc0374447313e276f6b9a2764bfc750190c966a
+            speech_tag: 2026.11.9
           - version: 0.23.5
             commit: a428f5344f777ccafe389c79d5b09384abef1437
+            speech_tag: 2026.11.9
+          - version: 0.23.6
+            commit: a6d60eda2aa6d0bf59189a79647ca8e35600a141
+            speech_tag: 2026.12.8
     env:
       UV_PROJECT_ENVIRONMENT: /opt/hermes/venv
       UV_NO_PROGRESS: "1"
@@ -108,7 +113,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: 2026.11.9
+          ref: ${{ matrix.speech_tag }}
           fetch-depth: 0
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
@@ -148,4 +153,4 @@ jobs:
         run: |
           git fetch origin "$PORT_REF"
           git checkout -B compatibility-port "$PORT_REF"
-          python -c 'from pathlib import Path; from hermes_cli.plugin_dev import doctor_plugin; r=doctor_plugin(Path("integrations/hermes")); print(r.format_text()); assert not r.ok; assert any("0.23.6" in f.message for f in r.findings)'
+          python -c 'from pathlib import Path; from hermes_cli.plugin_dev import doctor_plugin; r=doctor_plugin(Path("integrations/hermes")); print(r.format_text()); assert not r.ok; assert any("==1.0.0" in f.message for f in r.findings)'

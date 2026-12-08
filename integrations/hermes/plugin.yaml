@@ -1,10 +1,10 @@
 name: yandex-speech
-version: 2026.12.8
+version: 2026.12.9
 description: Yandex SpeechKit native transcription, file/PCM synthesis and explicit SSML voice tool
 author: Boris Izyumov
 license: MIT
 provides_tools:
   - yandex_speech_ssml
-requires_hermes: "==0.23.6"
+requires_hermes: "==1.0.0"
 requires_env:
   - YANDEX_SPEECH_API_KEY
