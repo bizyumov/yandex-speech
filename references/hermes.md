@@ -1,6 +1,6 @@
 # Hermes connection
 
-The optional plugin in `integrations/hermes` registers Yandex transcription and synthesis. Candidate `2026.12.7` targets unmodified official Hermes **0.23.6 only**, commit `a6d60eda2aa6d0bf59189a79647ca8e35600a141`, and its manifest rejects earlier hosts. For Hermes **0.23.4 or 0.23.5**, pin the immutable legacy `2026.11.9` release. The namespace boundary is after 0.23.5. There is no runtime import fallback or host source shim. The complete skill/Python package and its selected dependencies must be available in the standard runtime before a plugin-only install.
+The optional plugin in `integrations/hermes` registers Yandex transcription and synthesis. Candidate `2026.12.8` targets unmodified official Hermes **0.23.6 only**, commit `a6d60eda2aa6d0bf59189a79647ca8e35600a141`, and its manifest rejects earlier hosts. For Hermes **0.23.4 or 0.23.5**, pin the immutable legacy `2026.11.9` release. The namespace boundary is after 0.23.5. There is no runtime import fallback or host source shim. The complete skill/Python package and its selected dependencies must be available in the standard runtime before a plugin-only install.
 
 ## Connect an authorized profile
 

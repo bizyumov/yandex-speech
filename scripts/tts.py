@@ -243,7 +243,7 @@ class TextToSpeech:
                 data = finalize_audio(data, fmt)
                 if completed_bytes + len(data) > MAX_SYNTHESIS_BYTES:
                     over_budget = data
-                    raise SpeechError("LIMIT", "complete synthesis exceeded its 256 MiB output budget; accepted parts retained")
+                    raise SpeechError("LIMIT", "complete synthesis exceeded its 256 MiB output budget")
                 completed_bytes += len(data)
                 completed.append(data)
                 part_lengths.append(len(piece))
@@ -253,7 +253,7 @@ class TextToSpeech:
             data = join_audio(completed, fmt, execution["sample_rate_hertz"],
                               timeout=deadline-time.monotonic())
             if len(data) > MAX_SYNTHESIS_BYTES:
-                raise SpeechError("LIMIT", "assembled synthesis exceeds its 256 MiB output budget; accepted parts retained")
+                raise SpeechError("LIMIT", "assembled synthesis exceeds its 256 MiB output budget")
             if time.monotonic() >= deadline:
                 raise SpeechError("TIMEOUT", "synthesis deadline expired before publication")
             atomic_write(output, finalize_audio(data, fmt), overwrite=overwrite)

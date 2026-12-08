@@ -196,7 +196,10 @@ class RecordingRouteTests(unittest.TestCase):
             raise SpeechError("CONFIG", "protected output already exists")
         with self.assertRaises(SpeechError) as raised:
             self.client.start_transcription(self.path, transport="rest", _on_prepared=refuse)
-        self.assertEqual(JobHandle.load(raised.exception.receipt_path).status, "prepared")
+        job = JobHandle.load(raised.exception.receipt_path)
+        self.assertEqual(job.status, "failed")
+        self.assertTrue(job.data["abandoned"])
+        self.assertFalse(job.operation_id)
         self.assertEqual(session.calls, [])
 
     def test_accepted_callback_sees_saved_operation_and_never_changes_routes(self):
