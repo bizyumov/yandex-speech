@@ -2,9 +2,9 @@
 
 All notable changes are recorded here. VERSION is the sole release-version source; package/CLI/plugin projections must agree. No historical release is inferred from commits.
 
-## Unreleased
+## 2026.12.8 - 2026-12-08
 
-- Port candidate `2026.12.8` to the stock Hermes 0.23.6 speech namespace, enforce an exact host compatibility declaration, and retain `2026.11.9` as the legacy 0.23.4/0.23.5 line. Add real native-loader/provider registration and missing-dependency controls, plus legacy-host compatibility CI. No fallback aliases or platform fork.
+- Port `2026.12.8` to the stock Hermes 0.23.6 speech namespace, enforce an exact host compatibility declaration, and retain `2026.11.9` as the legacy 0.23.4/0.23.5 line. Add real native-loader/provider registration and missing-dependency controls, plus legacy-host compatibility CI. No fallback aliases or platform fork.
 
 - Fix #83: route complete-file TTS through readiness filtering before stream-first v3/REST selection; preserve voice/model/role and explicit constraints, repair multipart Ogg output, avoid replaying accepted work, and align SDK/CLI/native readiness with saved WAV-rate controls.
 
