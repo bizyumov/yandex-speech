@@ -1,8 +1,20 @@
 """Public synthetic fixtures; no operational audio."""
 import math
+import os
 import struct
 import wave
 from pathlib import Path
+
+
+def native_cli_environment(home, profile, **extra):
+    """Use the configured interpreter without lazy installs or dependency generations."""
+    env = {key: os.environ[key] for key in ("PATH", "VIRTUAL_ENV", "LANG")
+           if key in os.environ}
+    env.update(HOME=str(home), HERMES_HOME=str(profile),
+               HERMES_DISABLE_LAZY_INSTALLS="1",
+               HERMES_INSTALL_STATE_DIR=str(Path(home).resolve() / "launcher-state"))
+    env.update(extra)
+    return env
 
 
 def make_wave(path, seconds=0.1, rate=16000, channels=1, width=2):

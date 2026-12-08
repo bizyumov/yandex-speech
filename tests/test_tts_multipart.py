@@ -59,16 +59,27 @@ class MultipartSynthesisTests(unittest.TestCase):
         with wave.open(str(target),"rb") as result:
             self.assertEqual(result.getnframes(),2*4800)
 
-    def test_failed_middle_part_preserves_prior_audio_as_incomplete(self):
-        target=self.root/"complete.wav"
-        with patch("scripts.tts.requests.post",side_effect=[
-                audio_response(),Rejected(403,"sensitive response")]):
-            with self.assertRaises(SpeechError) as cm:
-                self.client.synthesize("я"*501,target,**self.options)
-        self.assertFalse(target.exists())
-        self.assertTrue(Path(cm.exception.partial_dir).is_dir())
-        self.assertTrue(list(Path(cm.exception.partial_dir).glob("*.wav")))
-        self.assertEqual(self.client.last_synthesis["status"],"incomplete")
+    def test_failed_middle_part_honors_cleanup_and_reports_incomplete(self):
+        target = self.root / "complete.wav"
+        for cleanup in (True, False):
+            with self.subTest(auto_cleanup=cleanup):
+                with patch("scripts.tts.requests.post", side_effect=[
+                        audio_response(), Rejected(403, "sensitive response")]) as post:
+                    with self.assertRaises(SpeechError) as cm:
+                        self.client.synthesize("я" * 501, target,
+                            auto_cleanup=cleanup, **self.options)
+                self.assertEqual(post.call_count, 2)
+                self.assertFalse(target.exists())
+                self.assertEqual(self.client.last_synthesis["status"], "incomplete")
+                self.assertEqual(self.client.last_synthesis["parts"], 1)
+                if cleanup:
+                    self.assertFalse(hasattr(cm.exception, "partial_dir"))
+                    self.assertEqual(list(self.root.glob(".yandex-speech-partial-*")), [])
+                else:
+                    partial = Path(cm.exception.partial_dir)
+                    self.assertTrue(partial.is_dir())
+                    self.assertTrue(list(partial.glob("*.wav")))
+                    self.assertTrue((partial / "manifest.json").is_file())
 
     def test_native_file_sdk_assembles_real_ogg_parts_for_both_apis(self):
         from types import SimpleNamespace

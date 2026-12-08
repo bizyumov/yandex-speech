@@ -46,7 +46,7 @@ class LiveNativeTests(unittest.TestCase):
         return workspace, root, gateway, receipt
 
     def run_cases(self, cases, scope):
-        from tools.tts_tool_delivery import _resolve_max_text_length, _split_text_for_tts
+        from speech.synthesis.delivery import _resolve_max_text_length, _split_text_for_tts
         from ruamel.yaml import YAML
         workspace, root, gateway, receipt = self.prepare_run(scope)
         source = receipt["source_digest"]

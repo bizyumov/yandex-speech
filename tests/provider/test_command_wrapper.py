@@ -32,7 +32,7 @@ class LiveCommandWrapperTests(unittest.TestCase):
         self.root = Path(self.tmp.name)
 
     def transcribe(self, source):
-        from tools.transcription_command import _transcribe_command_stt
+        from speech.transcription.command import _transcribe_command_stt
         result = _transcribe_command_stt(str(source), self.provider,
                                          self.command, self.stt)
         destination = os.environ.get("YANDEX_SPEECH_TEST_OUTPUT_DIR")

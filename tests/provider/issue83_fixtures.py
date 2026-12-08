@@ -186,7 +186,7 @@ class NativeGateway:
             database.close()
 
     def prompt_speech(self, session_id, case, output, *, timeout=180, expect_rejection=False):
-        from tools.tts_text_normalize import prepare_spoken_text
+        from speech.synthesis.text_normalize import prepare_spoken_text
         self.rpc("session.resume", {"session_id": session_id, "omit_messages": True})
         before = self.messages(session_id)
         start = max((row["id"] for row in before), default=0)

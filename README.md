@@ -53,6 +53,15 @@ For XML pronunciation in Hermes, the plugin supplies `yandex_speech_ssml` and th
 
 [Hermes connection](references/hermes.md) uses the native plugin/configuration CLI. [Account/key setup](references/yandex-cloud-setup.md) covers read-only inspection, a setup plan, authorized key creation into a generated file in `~/secrets`, and a separate `apply-key` command for the agent's env. Existing secret-response files are never overwritten; gateway variables load at startup. No Hermes configuration backend or platform fork is required.
 
+## Hermes compatibility
+
+| Yandex Speech line | Hermes host | Status |
+|---|---|---|
+| `2026.11.9` | `0.23.4`, `0.23.5` | Immutable legacy release; old `tools.*` speech API |
+| `2026.12.8` candidate | `0.23.6` only | New `speech.*` API; older hosts rejected by the plugin manifest |
+
+Use the matching release explicitly. This port contains no runtime import fallback or Hermes source shim. The legacy native-loader/Discord contract checks and the new host checks run against pinned real Hermes revisions in CI; live provider/platform acceptance is a separate result. The original 0.23.0 compatibility evidence belongs to the legacy release, not to this candidate.
+
 ## Versioning
 
 Releases use YYYY.M.D[-N], with unpadded month/day and an optional revision suffix, for example 2026.11.9. VERSION is authoritative for package, CLI, plugin and release identity. Release tags use the same identifier.

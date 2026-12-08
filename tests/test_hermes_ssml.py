@@ -141,7 +141,7 @@ class HermesSSMLToolTests(unittest.TestCase):
         self.assertNotIn("media_tag", result)
 
     def test_final_modified_xml_is_used_even_when_native_normalization_collides(self):
-        from tools.tts_text_normalize import prepare_spoken_text
+        from speech.synthesis.text_normalize import prepare_spoken_text
         original = "<speak>Документ /private/original.txt готов.</speak>"
         modified = "<speak>Документ /private/redacted.txt готов.</speak>"
         self.assertEqual(prepare_spoken_text(original), prepare_spoken_text(modified))
@@ -177,22 +177,37 @@ class HermesSSMLToolTests(unittest.TestCase):
             self.assertEqual(list(Path(foreign).iterdir()), [])
             post.assert_not_called()
 
-    def test_failed_multipart_synthesis_retains_owned_artifacts_without_delivery_tag(self):
+    def test_failed_multipart_synthesis_honors_cleanup_without_delivery_tag(self):
         from types import SimpleNamespace
         response = SimpleNamespace(status_code=200, headers={"Content-Type": "audio/ogg"},
                                    content=self.audio)
         text = "<speak>" + "word " * 2000 + "</speak>"
-        with patch("scripts.tts.requests.post", side_effect=[response, RuntimeError("synthetic-hidden-token")]):
-            result = json.loads(self.tool.handle({"ssml": text}))
-        self.assertFalse(result["success"])
-        self.assertNotIn("media_tag", result)
-        self.assertNotIn("file_paths", result)
-        self.assertNotIn("synthetic-hidden-token", json.dumps(result))
-        artifacts = Path(result["artifact_dir"])
-        self.assertTrue(artifacts.is_relative_to(self.home))
-        manifests = list(artifacts.glob(".yandex-speech-partial-*/manifest.json"))
-        self.assertEqual(len(manifests), 1)
-        self.assertEqual(json.loads(manifests[0].read_text())["status"], "incomplete")
+        for cleanup in (True, False):
+            with self.subTest(auto_cleanup=cleanup):
+                def client_factory(**options):
+                    options["_adapter_defaults"]["tts"]["auto_cleanup"] = cleanup
+                    return TextToSpeech(**options)
+                provider = YandexTTSProvider(
+                    self.home, profile={"voice": "ermil", "yandex": {"role": "good"}},
+                    _secret_resolver=self.provider._secret_resolver,
+                    _client_factory=client_factory)
+                with patch("scripts.tts.requests.post", side_effect=[
+                        response, RuntimeError("synthetic-hidden-token")]) as post:
+                    result = json.loads(HermesSSMLTool(provider).handle({"ssml": text}))
+                self.assertEqual(post.call_count, 2)
+                self.assertFalse(result["success"])
+                self.assertNotIn("media_tag", result)
+                self.assertNotIn("file_paths", result)
+                self.assertNotIn("synthetic-hidden-token", json.dumps(result))
+                if cleanup:
+                    self.assertNotIn("artifact_dir", result)
+                    self.assertEqual(list((self.home / "cache/yandex-speech-ssml").iterdir()), [])
+                else:
+                    artifacts = Path(result["artifact_dir"])
+                    self.assertTrue(artifacts.is_relative_to(self.home))
+                    manifests = list(artifacts.glob(".yandex-speech-partial-*/manifest.json"))
+                    self.assertEqual(len(manifests), 1)
+                    self.assertEqual(json.loads(manifests[0].read_text())["status"], "incomplete")
 
     def test_native_profile_defaults_refresh_without_rewriting_the_registered_provider(self):
         current = {"voice": "ermil", "yandex": {"role": "good"}}
