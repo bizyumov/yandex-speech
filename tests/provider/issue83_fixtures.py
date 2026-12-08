@@ -195,6 +195,7 @@ class NativeGateway:
             "Operator-approved synthetic TTS acceptance. Call the standard text_to_speech tool exactly once if available. "
             "Set text to the exact JSON string below and output_path to the specified path. "
             "Use the configured provider, voice and settings; supply no voice/provider overrides. "
+            "You may view only hermes-agent or yandex-speech documentation if required. "
             "If native tool disclosure requires it, describe only text_to_speech and use the stock tool_call bridge. "
             "Do not use terminal, direct APIs, fallback tools, configuration changes or external messages. "
             "Return the tool's media_tag unchanged on success; report unavailability or failure without retry.\n"
@@ -218,9 +219,19 @@ class NativeGateway:
                             raise ValueError("conflicting mirrored native tool calls")
             calls = []
             descriptions = 0
+            skill_lookups = set()
             for original, timestamp in unique_calls.values():
                 call = copy.deepcopy(original)
                 name = call.get("function", {}).get("name")
+                if name == "skill_view":
+                    args = call["function"]["arguments"]
+                    args = json.loads(args) if isinstance(args, str) else args
+                    skill = args.get("name") if isinstance(args, dict) else None
+                    if (args != {"name": skill} or skill not in {"hermes-agent", "yandex-speech"}
+                            or skill in skill_lookups):
+                        raise ValueError("native agent viewed unapproved or repeated documentation")
+                    skill_lookups.add(skill)
+                    continue
                 if name in {"tool_describe", "tool_call"}:
                     args = call["function"]["arguments"]
                     args = json.loads(args) if isinstance(args, str) else args
@@ -286,6 +297,7 @@ class NativeGateway:
                     "tool_call_id": call["id"] if call else None,
                     "invocation_tool": call["native_invocation_tool"] if call else None,
                     "schema_discovery_count": descriptions,
+                    "skill_lookups": sorted(skill_lookups),
                     "tool_message_id": tool_row["id"] if tool_row else None,
                     "assistant_message_id": finals[-1]["id"],
                     "normalized_characters": len(case["text"]), "result": result}

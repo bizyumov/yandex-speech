@@ -169,6 +169,12 @@ class NativeSelectionTests(unittest.TestCase):
                     rows.insert(0, {"id": 1, "role": "assistant", "content": "",
                         "tool_calls": json.dumps([description]), "timestamp": .5,
                         "finish_reason": "tool_calls", "tool_call_id": None})
+                if form in {"described", "batch-bridge"}:
+                    lookup = {"id": "skill-call", "function": {"name": "skill_view",
+                        "arguments": json.dumps({"name": "hermes-agent"})}}
+                    rows.insert(0, {"id": 0, "role": "assistant", "content": "",
+                        "tool_calls": json.dumps([lookup]), "timestamp": .25,
+                        "finish_reason": "tool_calls", "tool_call_id": None})
                 gateway = object.__new__(NativeGateway)
                 observations = iter([[], rows])
                 gateway.messages = lambda session_id, after=0: next(observations)
@@ -184,11 +190,14 @@ class NativeSelectionTests(unittest.TestCase):
                 self.assertEqual(result["tool_call_id"], "owned-call")
                 self.assertEqual(result["invocation_tool"], name)
                 self.assertEqual(result["schema_discovery_count"], int(form != "direct"))
+                self.assertEqual(result["skill_lookups"],
+                    ["hermes-agent"] if form in {"described", "batch-bridge"} else [])
 
     def test_prompt_rejects_unapproved_discovery_and_bridged_tool_batches(self):
         from tests.provider.issue83_fixtures import NativeGateway
         for name, args in (
                 ("tool_describe", {"names": ["unexpected_tool"]}),
+                ("skill_view", {"name": "unexpected_skill"}),
                 ("tool_call", {"name": "unexpected_tool", "arguments": {}}),
                 ("tool_call", {"calls": [
                     {"name": "text_to_speech", "arguments": {}},
