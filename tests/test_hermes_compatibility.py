@@ -1,4 +1,4 @@
-"""Hermes 0.23.6 plugin loading and explicit release compatibility.
+"""Hermes 1.0.0 plugin loading and explicit release compatibility.
 
 Uses the installed stock host; never supplies replacement Hermes modules.
 """
@@ -18,8 +18,8 @@ class HermesCompatibilityTests(unittest.TestCase):
         manifest = yaml.safe_load((PLUGIN / "plugin.yaml").read_text())
         self.assertEqual(str(manifest["version"]), (ROOT / "VERSION").read_text().strip())
         versions = SpecifierSet(manifest["requires_hermes"])
-        self.assertIn("0.23.6", versions)
-        for unsupported in ("0.23.0", "0.23.4", "0.23.5", "0.23.7"):
+        self.assertIn("1.0.0", versions)
+        for unsupported in ("0.23.0", "0.23.4", "0.23.5", "0.23.6", "1.0.1"):
             with self.subTest(version=unsupported):
                 self.assertNotIn(unsupported, versions)
 

@@ -1,6 +1,6 @@
 # Hermes connection
 
-The optional plugin in `integrations/hermes` registers Yandex transcription and synthesis. Release `2026.12.8` targets unmodified official Hermes **0.23.6 only**, commit `a6d60eda2aa6d0bf59189a79647ca8e35600a141`, and its manifest rejects earlier hosts. For Hermes **0.23.4 or 0.23.5**, pin the immutable legacy `2026.11.9` release. The namespace boundary is after 0.23.5. There is no runtime import fallback or host source shim. The complete skill/Python package and its selected dependencies must be available in the standard runtime before a plugin-only install.
+The optional plugin in `integrations/hermes` registers Yandex transcription and synthesis. Release `2026.12.9` targets stock Hermes **1.0.0**, commit `2e0157dd930767521e3f9ed1a7f61a7b59a0576d`. For Hermes **0.23.6**, use immutable release `2026.12.8` and for **0.23.4 or 0.23.5**, use `2026.11.9`. The complete skill/Python package and its selected dependencies must be available in the standard runtime before a plugin-only install. Install the host's managed FFmpeg package to provide `ffmpeg` and `ffprobe` for media probing and decoding.
 
 ## Connect an authorized profile
 

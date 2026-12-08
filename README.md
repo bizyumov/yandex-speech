@@ -59,8 +59,9 @@ For XML pronunciation in Hermes, the plugin supplies `yandex_speech_ssml` and th
 |---|---|---|
 | `2026.11.9` | `0.23.4`, `0.23.5` | Immutable legacy release; old `tools.*` speech API |
 | `2026.12.8` | `0.23.6` only | New `speech.*` API; older hosts rejected by the plugin manifest |
+| `2026.12.9` | `1.0.0` only | Exact stock Hermes 1.0.0 release |
 
-Use the matching release explicitly. This port contains no runtime import fallback or Hermes source shim. The legacy native-loader/Discord contract checks and the new host checks run against pinned real Hermes revisions in CI; live provider/platform acceptance is a separate result. The original 0.23.0 compatibility evidence belongs to the legacy release, not to this release.
+Use the plugin release that matches the host. CI checks native provider registration and Discord ingress against each pinned stock Hermes version with its matching plugin release. Validate live provider and platform behavior on the consuming profile before switching its gateway.
 
 ## Versioning
 

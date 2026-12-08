@@ -5,7 +5,7 @@ description: Transcribe uploaded audio/video with Yandex SpeechKit, generate spe
 
 # Yandex Speech
 
-Use this skill for uploaded recordings, Yandex-specific synthesis, voice selection and setup. Match the plugin line to the host: immutable `2026.11.9` is the legacy Hermes 0.23.4/0.23.5 line; release `2026.12.8` targets stock Hermes 0.23.6 only, without import fallbacks. See the [compatibility matrix](README.md#hermes-compatibility). The earlier accepted Discord conversation on Hermes 0.23.0 belongs to the legacy release; the new port has native-loader/offline checks and does not claim live channel acceptance yet. Live meeting recording and its start/stop controls remain next-release work; short streaming sessions do not provide that feature.
+Use this skill for uploaded recordings, Yandex-specific synthesis, voice selection and setup. For stock Hermes 1.0.0, use Yandex Speech `2026.12.9`. Use `2026.12.8` for Hermes 0.23.6 and `2026.11.9` for Hermes 0.23.4/0.23.5. See the [compatibility matrix](README.md#hermes-compatibility). Verify live Discord behavior on the consuming profile. Live meeting recording and its start/stop controls remain future work.
 
 ## Work from the addressed input
 
