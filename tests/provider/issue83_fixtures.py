@@ -195,6 +195,7 @@ class NativeGateway:
             "Operator-approved synthetic TTS acceptance. Call the standard text_to_speech tool exactly once if available. "
             "Set text to the exact JSON string below and output_path to the specified path. "
             "Use the configured provider, voice and settings; supply no voice/provider overrides. "
+            "If native tool disclosure requires it, describe only text_to_speech and use the stock tool_call bridge. "
             "Do not use terminal, direct APIs, fallback tools, configuration changes or external messages. "
             "Return the tool's media_tag unchanged on success; report unavailability or failure without retry.\n"
             "output_path: " + str(output) + "\ntext: " + json.dumps(case["text"], ensure_ascii=False))
@@ -215,9 +216,30 @@ class NativeGateway:
                         previous = unique_calls.setdefault(call["id"], (call, row["timestamp"]))
                         if previous[0] != call:
                             raise ValueError("conflicting mirrored native tool calls")
-            calls = list(unique_calls.values())
-            if any(call.get("function", {}).get("name") != "text_to_speech" for call, timestamp in calls):
-                raise ValueError("native agent invoked another tool instead of the approved TTS operation")
+            calls = []
+            descriptions = 0
+            for original, timestamp in unique_calls.values():
+                call = copy.deepcopy(original)
+                name = call.get("function", {}).get("name")
+                if name in {"tool_describe", "tool_call"}:
+                    args = call["function"]["arguments"]
+                    args = json.loads(args) if isinstance(args, str) else args
+                    if name == "tool_describe":
+                        if args != {"names": ["text_to_speech"]}:
+                            raise ValueError("native agent described an unapproved tool")
+                        descriptions += 1
+                        if descriptions > 1:
+                            raise ValueError("native agent repeated schema discovery")
+                        continue
+                    from tools.deferral import normalize_tool_call_entries
+                    entries, error = normalize_tool_call_entries(args)
+                    if error or len(entries) != 1 or entries[0]["name"] != "text_to_speech":
+                        raise ValueError("native agent bridged an unapproved or repeated tool")
+                    call["function"] = {"name": "text_to_speech", "arguments": entries[0]["arguments"]}
+                elif name != "text_to_speech":
+                    raise ValueError("native agent invoked another tool instead of the approved TTS operation")
+                call["native_invocation_tool"] = name
+                calls.append((call, timestamp))
             if len(calls) > 1:
                 raise ValueError("native agent resubmitted speech; case cannot pass")
             finals = [row for row in rows if row["role"] == "assistant" and not row["tool_calls"]
@@ -262,6 +284,8 @@ class NativeGateway:
                     "tool_start_timestamp": call_start,
                     "tool_result_timestamp": tool_row["timestamp"] if tool_row else None,
                     "tool_call_id": call["id"] if call else None,
+                    "invocation_tool": call["native_invocation_tool"] if call else None,
+                    "schema_discovery_count": descriptions,
                     "tool_message_id": tool_row["id"] if tool_row else None,
                     "assistant_message_id": finals[-1]["id"],
                     "normalized_characters": len(case["text"]), "result": result}
