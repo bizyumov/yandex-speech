@@ -47,11 +47,20 @@ Short arriving-audio recognition is limited to 240 seconds per session. It does 
 
 ## Voices and setup
 
-Choose a supported voice/style using the [voice catalog and pronunciation examples](references/synthesis-provider-testing.md). Ermil's `good` style is distinct from another voice's `friendly`. File synthesis supports REST v1/v3 and gRPC v3; SSML uses v1, while LiveTTS uses v3. Keep explicit saved choices instead of silently substituting a voice or model.
+Choose a supported voice/style using the [voice catalog and pronunciation examples](references/synthesis-provider-testing.md). Ermil's `good` style is distinct from another voice's `friendly`. File synthesis supports REST v1/v3 and gRPC v3; SSML uses v1, while LiveTTS uses v3. The default `file_method=auto` selects a complete ready operation in this order: gRPC v3 streamed file, gRPC v3 utterance, REST v3 utterance, compatible REST v1. Dependencies, requested controls and output assembly determine eligibility. Keep explicit saved choices instead of silently substituting a voice, model or unsafe mode.
 
 For XML pronunciation in Hermes, the plugin supplies `yandex_speech_ssml` and the normal voice-attachment delivery protocol. The built-in speech tool retains its plain-text behavior; see [the SSML route and delivery rule](references/hermes.md#preferences-and-voice-delivery).
 
 [Hermes connection](references/hermes.md) uses the native plugin/configuration CLI. [Account/key setup](references/yandex-cloud-setup.md) covers read-only inspection, a setup plan, authorized key creation into a generated file in `~/secrets`, and a separate `apply-key` command for the agent's env. Existing secret-response files are never overwritten; gateway variables load at startup. No Hermes configuration backend or platform fork is required.
+
+## Hermes compatibility
+
+| Yandex Speech line | Hermes host | Status |
+|---|---|---|
+| `2026.11.9` | `0.23.4`, `0.23.5` | Immutable legacy release; old `tools.*` speech API |
+| `2026.12.8` candidate | `0.23.6` only | New `speech.*` API; older hosts rejected by the plugin manifest |
+
+Use the matching release explicitly. This port contains no runtime import fallback or Hermes source shim. The legacy native-loader/Discord contract checks and the new host checks run against pinned real Hermes revisions in CI; live provider/platform acceptance is a separate result. The original 0.23.0 compatibility evidence belongs to the legacy release, not to this candidate.
 
 ## Versioning
 

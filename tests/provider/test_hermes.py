@@ -19,8 +19,8 @@ class LiveHermesTests(unittest.TestCase):
         from agent.secret_scope import set_secret_scope,reset_secret_scope
         from hermes_cli.plugins import PluginContext,PluginManager,PluginManifest
         from hermes_cli.plugins_loader import _plugin_home_scope
-        from tools.transcription_command import _dispatch_to_plugin_provider
-        from tools.transcription_streaming import open_streaming_session
+        from speech.transcription.command import _dispatch_to_plugin_provider
+        from speech.transcription.streaming import open_streaming_session
         from integrations.hermes import register
         config={"provider":"yandex","streaming":True,"yandex":{"language":"ru-RU"}}
         manager=PluginManager(scope_key=str(self.root))
@@ -56,8 +56,8 @@ class LiveHermesTests(unittest.TestCase):
                 reset_secret_scope(token)
         (self.root/"acceptance.json").write_text(json.dumps({
             "case":self.id(),"result":"passed","host":"the configured stock Hermes runtime",
-            "file_dispatch":"tools.transcription_command._dispatch_to_plugin_provider",
-            "stream_dispatch":"tools.transcription_streaming.open_streaming_session",
+            "file_dispatch":"speech.transcription.command._dispatch_to_plugin_provider",
+            "stream_dispatch":"speech.transcription.streaming.open_streaming_session",
             "file_tail_verified":True,"stream_tail_verified":True,
             "preview_observations":len(previews),"fixture_plugin_discovery_isolated":True,
         },indent=2))
