@@ -120,6 +120,11 @@ class ReadinessCliTests(unittest.TestCase):
 
 
 class NativeCliSetupTests(unittest.TestCase):
+    def test_uid_zero_is_refused_before_native_cli_environment(self):
+        with patch("tests.os.geteuid", return_value=0):
+            with self.assertRaisesRegex(RuntimeError, "non-root"):
+                native_cli_environment("/synthetic/home", "/synthetic/profile")
+
     def test_stock_cli_configures_selected_plugin_and_preserves_profile_boundaries(self):
         root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory(prefix="speech-native-cli-") as directory:

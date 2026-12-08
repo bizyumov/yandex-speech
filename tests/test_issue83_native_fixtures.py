@@ -140,35 +140,77 @@ class NativeSelectionTests(unittest.TestCase):
         self.assertEqual(state["active_agents"], 1)
         self.assertFalse(any(method == "session.interrupt" for method, params in calls))
 
-    def test_prompt_waits_for_terminal_worker_cleanup_before_return(self):
+    def test_prompt_handles_native_discovery_and_waits_for_terminal_worker_cleanup(self):
         from tests.provider.issue83_fixtures import NativeGateway
         case = native_cases()[0]
         output = Path("/synthetic/native.ogg")
         tag = "[[audio_as_voice]]MEDIA:/synthetic/native.ogg"
-        call = {"id": "owned-call", "function": {"name": "text_to_speech",
-            "arguments": json.dumps({"text": case["text"], "output_path": str(output)})}}
-        rows = [
-            {"id": 1, "role": "assistant", "content": "", "tool_calls": json.dumps([call]),
-             "timestamp": 1.0, "finish_reason": "tool_calls", "tool_call_id": None},
-            {"id": 2, "role": "tool", "content": json.dumps({"success": True, "provider": "yandex",
-                "delivery_file_count": 1, "file_path": str(output), "media_tag": tag}),
-             "tool_calls": None, "timestamp": 2.0, "finish_reason": None, "tool_call_id": "owned-call"},
-            {"id": 3, "role": "assistant", "content": tag, "tool_calls": None,
-             "timestamp": 3.0, "finish_reason": "stop", "tool_call_id": None},
-        ]
-        gateway = object.__new__(NativeGateway)
-        observations = iter([[], rows])
-        gateway.messages = lambda session_id, after=0: next(observations)
-        gateway.rpc = unittest.mock.Mock(side_effect=lambda method, params: ({"admission_id": "owned-admission"}
-            if method == "prompt.submit" else {"status": "terminal"}))
-        gateway.settle_for_restore = unittest.mock.Mock()
-        result = gateway.prompt_speech("owned-session", case, output)
-        gateway.settle_for_restore.assert_called_once()
-        self.assertEqual(gateway.rpc.call_args_list[0], unittest.mock.call("session.resume",
-            {"session_id": "owned-session", "omit_messages": True}))
-        self.assertEqual(gateway.rpc.call_args_list[1].args[0], "prompt.submit")
-        self.assertIsNone(gateway.pending_submission)
-        self.assertEqual(result["tool_call_id"], "owned-call")
+        arguments = {"text": case["text"], "output_path": str(output)}
+        for form in ("direct", "described", "single-bridge", "batch-bridge"):
+            with self.subTest(form=form):
+                name, args = "text_to_speech", arguments
+                if form == "single-bridge":
+                    name, args = "tool_call", {"name": name, "arguments": arguments}
+                elif form == "batch-bridge":
+                    name, args = "tool_call", {"calls": [{"name": name, "arguments": arguments}]}
+                call = {"id": "owned-call", "function": {"name": name, "arguments": json.dumps(args)}}
+                rows = [
+                    {"id": 3, "role": "assistant", "content": "", "tool_calls": json.dumps([call]),
+                     "timestamp": 1.0, "finish_reason": "tool_calls", "tool_call_id": None},
+                    {"id": 4, "role": "tool", "content": json.dumps({"success": True, "provider": "yandex",
+                        "delivery_file_count": 1, "file_path": str(output), "media_tag": tag}),
+                     "tool_calls": None, "timestamp": 2.0, "finish_reason": None, "tool_call_id": "owned-call"},
+                    {"id": 5, "role": "assistant", "content": tag, "tool_calls": None,
+                     "timestamp": 3.0, "finish_reason": "stop", "tool_call_id": None},
+                ]
+                if form != "direct":
+                    description = {"id": "describe-call", "function": {"name": "tool_describe",
+                        "arguments": json.dumps({"names": ["text_to_speech"]})}}
+                    rows.insert(0, {"id": 1, "role": "assistant", "content": "",
+                        "tool_calls": json.dumps([description]), "timestamp": .5,
+                        "finish_reason": "tool_calls", "tool_call_id": None})
+                if form in {"described", "batch-bridge"}:
+                    lookup = {"id": "skill-call", "function": {"name": "skill_view",
+                        "arguments": json.dumps({"name": "hermes-agent"})}}
+                    rows.insert(0, {"id": 0, "role": "assistant", "content": "",
+                        "tool_calls": json.dumps([lookup]), "timestamp": .25,
+                        "finish_reason": "tool_calls", "tool_call_id": None})
+                gateway = object.__new__(NativeGateway)
+                observations = iter([[], rows])
+                gateway.messages = lambda session_id, after=0: next(observations)
+                gateway.rpc = unittest.mock.Mock(side_effect=lambda method, params: (
+                    {"admission_id": "owned-admission"} if method == "prompt.submit" else {"status": "terminal"}))
+                gateway.settle_for_restore = unittest.mock.Mock()
+                result = gateway.prompt_speech("owned-session", case, output)
+                gateway.settle_for_restore.assert_called_once()
+                self.assertEqual(gateway.rpc.call_args_list[0], unittest.mock.call("session.resume",
+                    {"session_id": "owned-session", "omit_messages": True}))
+                self.assertEqual(gateway.rpc.call_args_list[1].args[0], "prompt.submit")
+                self.assertIsNone(gateway.pending_submission)
+                self.assertEqual(result["tool_call_id"], "owned-call")
+                self.assertEqual(result["invocation_tool"], name)
+                self.assertEqual(result["schema_discovery_count"], int(form != "direct"))
+                self.assertEqual(result["skill_lookups"],
+                    ["hermes-agent"] if form in {"described", "batch-bridge"} else [])
+
+    def test_prompt_rejects_unapproved_discovery_and_bridged_tool_batches(self):
+        from tests.provider.issue83_fixtures import NativeGateway
+        for name, args in (
+                ("tool_describe", {"names": ["unexpected_tool"]}),
+                ("skill_view", {"name": "unexpected_skill"}),
+                ("tool_call", {"name": "unexpected_tool", "arguments": {}}),
+                ("tool_call", {"calls": [
+                    {"name": "text_to_speech", "arguments": {}},
+                    {"name": "text_to_speech", "arguments": {}}]})):
+            with self.subTest(name=name, args=args):
+                call = {"id": "unapproved", "function": {"name": name, "arguments": json.dumps(args)}}
+                rows = [{"id": 1, "role": "assistant", "tool_calls": json.dumps([call]), "timestamp": 1.0}]
+                gateway = object.__new__(NativeGateway)
+                observations = iter([[], rows])
+                gateway.messages = lambda session_id, after=0: next(observations)
+                gateway.rpc = unittest.mock.Mock(return_value={"admission_id": "owned-admission"})
+                with self.assertRaisesRegex(ValueError, "unapproved"):
+                    gateway.prompt_speech("owned-session", native_cases()[0], Path("/synthetic/native.ogg"))
 
     def test_trace_rejects_normal_execution_labeled_as_unsafe(self):
         from tests.provider.issue83_fixtures import validate_native_trace

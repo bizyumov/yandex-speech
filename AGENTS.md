@@ -28,3 +28,16 @@ An explicit operator command to install a named official Hermes release authoriz
 ## Release version policy — operator correction, 2026-11-09
 
 Use YYYY.M.D[-N] calendar versions, with unpadded month/day and an optional same-day revision suffix. Use the approved release date in the operator's timezone. VERSION is the sole authority; CLI/package/plugin projections and the unprefixed release tag must agree. Do not choose semantic-version defaults. Before publishing, verify the requested release identity and existing tags; preserve already-published immutable tags when correcting an identifier.
+
+
+## Non-root Hermes execution
+
+Never run Hermes agents, gateways, native CLI commands or Hermes-loading tests
+as UID 0, including disposable profiles and expected-refusal checks. Execute
+skill tests and builds as the declared non-root consuming profile principal in
+the configured standard Hermes environment. Root remains the administrator and
+Git/managed-Serena actor; that does not make root a Hermes runtime identity.
+Before resource-intensive verification, inspect current capacity and the test's
+install/subprocess/cleanup effects. Do not start implicit dependency generations
+as a diagnostic shortcut. Verify the UID guard through a mocked UID in a
+non-root unit test, never by launching Hermes as root.

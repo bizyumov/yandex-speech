@@ -4,10 +4,12 @@ import os
 import struct
 import wave
 from pathlib import Path
+from tests import require_non_root_runtime
 
 
 def native_cli_environment(home, profile, **extra):
     """Use the configured interpreter without lazy installs or dependency generations."""
+    require_non_root_runtime()
     env = {key: os.environ[key] for key in ("PATH", "VIRTUAL_ENV", "LANG")
            if key in os.environ}
     env.update(HOME=str(home), HERMES_HOME=str(profile),
